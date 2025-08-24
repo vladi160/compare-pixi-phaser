@@ -153,7 +153,7 @@ export default function PixiCanvas() {
     init();
 
     const handleResize = () => {
-      if (appRef.current) {
+      if (appRef.current?.renderer) {
         appRef.current.renderer.resize(window.innerWidth, window.innerHeight);
       }
     };
@@ -161,12 +161,8 @@ export default function PixiCanvas() {
 
     return () => {
       window.removeEventListener('resize', handleResize);
-      if (canvasRef.current && app.view) {
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-        canvasRef.current.removeChild(app.view as unknown as Node);
-      }
-      if (app) {
-        app.destroy(true, { children: true, texture: true, baseTexture: true });
+      if (appRef.current) {
+        appRef.current.destroy(true, true);
         appRef.current = null;
       }
     };
