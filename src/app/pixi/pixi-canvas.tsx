@@ -13,17 +13,17 @@ const LINE_THICKNESS = 1;
 export default function PixiCanvas() {
   const canvasRef = useRef<HTMLDivElement>(null);
   const appRef = useRef<PIXI.Application | null>(null);
-  
+
   useEffect(() => {
     if (!canvasRef.current || appRef.current) return;
-
-    let app: PIXI.Application;
 
     const fpsEl = document.getElementById('fps');
     const frameTimeEl = document.getElementById('frameTime');
     const memoryEl = document.getElementById('memory');
     const nodeCountEl = document.getElementById('nodeCount');
     if (nodeCountEl) nodeCountEl.textContent = NODE_COUNT.toLocaleString();
+
+    let app: PIXI.Application;
 
     const init = async () => {
       app = new PIXI.Application();
@@ -145,8 +145,8 @@ export default function PixiCanvas() {
 
     return () => {
       window.removeEventListener('resize', handleResize);
-      if (app) {
-        app.destroy(true, true);
+      if (appRef.current) {
+        appRef.current.destroy(true, true);
         appRef.current = null;
       }
     };
