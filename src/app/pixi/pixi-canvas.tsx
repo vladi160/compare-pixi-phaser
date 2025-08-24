@@ -160,8 +160,8 @@ export default function PixiCanvas() {
 
     return () => {
       window.removeEventListener('resize', handleResize);
-      if (appRef.current) {
-        appRef.current.destroy(true, { children: true, texture: true, baseTexture: true });
+      if (app) {
+        app.destroy(true, { children: true, texture: true, baseTexture: true });
         appRef.current = null;
       }
       if (canvasRef.current) {
