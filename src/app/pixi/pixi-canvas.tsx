@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useRef, useEffect, useState } from 'react';
@@ -160,16 +161,13 @@ export default function PixiCanvas() {
 
     return () => {
       window.removeEventListener('resize', handleResize);
+      if (canvasRef.current && app.view) {
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        canvasRef.current.removeChild(app.view as unknown as Node);
+      }
       if (app) {
         app.destroy(true, { children: true, texture: true, baseTexture: true });
         appRef.current = null;
-      }
-      if (canvasRef.current) {
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-        while (canvasRef.current.firstChild) {
-          // eslint-disable-next-line react-hooks/exhaustive-deps
-          canvasRef.current.removeChild(canvasRef.current.firstChild);
-        }
       }
     };
   }, []);
