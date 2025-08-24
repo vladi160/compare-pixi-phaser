@@ -1,32 +1,34 @@
 
 'use client';
 
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useRef, useEffect } from 'react';
 import * as PIXI from 'pixi.js';
 import { generateGraphData } from '@/lib/graph-data';
 import { PerformanceMetrics } from '@/components/performance-metrics';
-import type { Node as GraphNode } from '@/lib/graph-data';
 
 const NODE_COUNT = 5000;
 const NODE_RADIUS = 10;
 const LINE_THICKNESS = 1;
 
-
 export default function PixiCanvas() {
   const canvasRef = useRef<HTMLDivElement>(null);
   const appRef = useRef<PIXI.Application | null>(null);
-
-  const [fps, setFps] = useState(0);
-  const [frameTime, setFrameTime] = useState(0);
-  const [memory, setMemory] = useState<number | null>(null);
-
+  
   useEffect(() => {
     if (!canvasRef.current || appRef.current) return;
 
-    const app = new PIXI.Application();
-    appRef.current = app;
+    let app: PIXI.Application;
 
-    async function init() {
+    const fpsEl = document.getElementById('fps');
+    const frameTimeEl = document.getElementById('frameTime');
+    const memoryEl = document.getElementById('memory');
+    const nodeCountEl = document.getElementById('nodeCount');
+    if (nodeCountEl) nodeCountEl.textContent = NODE_COUNT.toLocaleString();
+
+    const init = async () => {
+      app = new PIXI.Application();
+      appRef.current = app;
+
       await app.init({
         width: window.innerWidth,
         height: window.innerHeight,
@@ -118,17 +120,16 @@ export default function PixiCanvas() {
       };
       
       nodeObjects.forEach(node => {
-          node.on('pointerdown', onDragStart)
+          node.on('pointerdown', onDragStart);
       });
       app.stage.on('pointerup', onDragEnd);
       app.stage.on('pointerupoutside', onDragEnd);
 
-      // Performance monitoring
       app.ticker.add(() => {
-        setFps(app.ticker.FPS);
-        setFrameTime(app.ticker.deltaMS);
-        if (performance.memory && app.ticker.frame % 30 === 0) {
-            setMemory((performance.memory as any).usedJSHeapSize / 1024 / 1024);
+        if (fpsEl) fpsEl.textContent = app.ticker.FPS.toFixed(0);
+        if (frameTimeEl) frameTimeEl.textContent = app.ticker.deltaMS.toFixed(2);
+        if (performance.memory && app.ticker.frame % 30 === 0 && memoryEl) {
+            memoryEl.textContent = ((performance.memory as any).usedJSHeapSize / 1024 / 1024).toFixed(1);
         }
       });
     }
@@ -144,8 +145,8 @@ export default function PixiCanvas() {
 
     return () => {
       window.removeEventListener('resize', handleResize);
-      if (appRef.current) {
-        appRef.current.destroy(true, true);
+      if (app) {
+        app.destroy(true, true);
         appRef.current = null;
       }
     };
@@ -153,7 +154,7 @@ export default function PixiCanvas() {
 
   return (
     <>
-      <PerformanceMetrics fps={fps} frameTime={frameTime} nodeCount={NODE_COUNT} memory={memory} />
+      <PerformanceMetrics />
       <div ref={canvasRef} className="w-full h-full" />
     </>
   );

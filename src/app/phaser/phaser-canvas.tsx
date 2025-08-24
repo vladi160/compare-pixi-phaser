@@ -1,7 +1,8 @@
+
 'use client';
 
-import React, { useRef, useEffect, useState } from 'react';
-import Phaser from 'phaser';
+import React, { useRef, useEffect } from 'react';
+import * as Phaser from 'phaser';
 import { generateGraphData } from '@/lib/graph-data';
 import { PerformanceMetrics } from '@/components/performance-metrics';
 import type { Node as GraphNode } from '@/lib/graph-data';
@@ -10,21 +11,23 @@ const NODE_COUNT = 5000;
 const NODE_RADIUS = 10;
 const LINE_THICKNESS = 1;
 
-// Extend Phaser.GameObjects.Container to store graph node info
 class NodeContainer extends Phaser.GameObjects.Container {
     public graphNode!: GraphNode;
 }
 
 export default function PhaserCanvas() {
   const gameRef = useRef<Phaser.Game | null>(null);
-  const [fps, setFps] = useState(0);
-  const [frameTime, setFrameTime] = useState(0);
-  const [memory, setMemory] = useState<number | null>(null);
 
   useEffect(() => {
     if (typeof window === 'undefined' || gameRef.current) {
       return;
     }
+
+    const fpsEl = document.getElementById('fps');
+    const frameTimeEl = document.getElementById('frameTime');
+    const memoryEl = document.getElementById('memory');
+    const nodeCountEl = document.getElementById('nodeCount');
+    if (nodeCountEl) nodeCountEl.textContent = NODE_COUNT.toLocaleString();
 
     class BenchmarkScene extends Phaser.Scene {
       private allEdges!: Phaser.GameObjects.Graphics;
@@ -77,11 +80,11 @@ export default function PhaserCanvas() {
       }
 
       update() {
-        setFps(this.game.loop.actualFps);
-        setFrameTime(this.game.loop.delta);
-
-        if (performance.memory && this.game.loop.frame % 30 === 0) { // Update memory every 30 frames
-           setMemory((performance.memory as any).usedJSHeapSize / 1024 / 1024);
+        if (fpsEl) fpsEl.textContent = this.game.loop.actualFps.toFixed(0);
+        if (frameTimeEl) frameTimeEl.textContent = this.game.loop.delta.toFixed(2);
+        
+        if (performance.memory && this.game.loop.frame % 30 === 0 && memoryEl) {
+           memoryEl.textContent = ((performance.memory as any).usedJSHeapSize / 1024 / 1024).toFixed(1);
         }
       }
     }
@@ -99,19 +102,18 @@ export default function PhaserCanvas() {
       }
     };
 
-    gameRef.current = new Phaser.Game(config);
+    const game = new Phaser.Game(config);
+    gameRef.current = game;
 
     return () => {
-      if (gameRef.current) {
-        gameRef.current.destroy(true);
-        gameRef.current = null;
-      }
+      game.destroy(true);
+      gameRef.current = null;
     };
   }, []);
 
   return (
     <>
-      <PerformanceMetrics fps={fps} frameTime={frameTime} nodeCount={NODE_COUNT} memory={memory} />
+      <PerformanceMetrics />
       <div id="phaser-container" className="w-full h-full" />
     </>
   );
