@@ -13,31 +13,34 @@ const LINE_THICKNESS = 1;
 export default function PixiCanvas() {
   const canvasRef = useRef<HTMLDivElement>(null);
   const appRef = useRef<PIXI.Application | null>(null);
+  const resizeTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
-    if (!canvasRef.current || appRef.current) return;
+    if (!canvasRef.current) return;
 
-    const fpsEl = document.getElementById('fps');
-    const frameTimeEl = document.getElementById('frameTime');
-    const memoryEl = document.getElementById('memory');
-    const nodeCountEl = document.getElementById('nodeCount');
-    if (nodeCountEl) nodeCountEl.textContent = NODE_COUNT.toLocaleString();
+    // Synchronously create the app instance
+    const app = new PIXI.Application();
+    appRef.current = app;
 
-    let app: PIXI.Application;
-
-    const init = async () => {
-      app = new PIXI.Application();
-      appRef.current = app;
-
+    // Asynchronously initialize the application
+    (async () => {
       await app.init({
-        width: window.innerWidth,
-        height: window.innerHeight,
+        resizeTo: canvasRef.current || undefined,
         backgroundColor: 0xffffff,
         antialias: true,
         resolution: window.devicePixelRatio || 1,
         autoDensity: true,
       });
-      canvasRef.current?.appendChild(app.view as unknown as Node);
+
+      if (canvasRef.current && !canvasRef.current.contains(app.canvas)) {
+        canvasRef.current.appendChild(app.canvas);
+      }
+
+      const fpsEl = document.getElementById('fps');
+      const frameTimeEl = document.getElementById('frameTime');
+      const memoryEl = document.getElementById('memory');
+      const nodeCountEl = document.getElementById('nodeCount');
+      if (nodeCountEl) nodeCountEl.textContent = NODE_COUNT.toLocaleString();
 
       const { nodes, edges } = generateGraphData(NODE_COUNT, app.screen.width, app.screen.height, NODE_RADIUS);
 
@@ -49,29 +52,34 @@ export default function PixiCanvas() {
       const nodeContainer = new PIXI.Container();
       app.stage.addChild(nodeContainer);
 
-      const nodeObjects: PIXI.Graphics[] = [];
+      const nodeObjects: PIXI.Container[] = [];
 
       nodes.forEach(nodeData => {
-        const node = new PIXI.Graphics();
+        const nodeCircle = new PIXI.Graphics()
+          .circle(0, 0, NODE_RADIUS)
+          .fill(0x4285F4)
+          .stroke({ width: 2, color: 0x2c6fdd });
+
+        const text = new PIXI.Text({
+            text: nodeData.label,
+            style: new PIXI.TextStyle({
+                fontSize: 10,
+                fill: 0xffffff,
+                align: 'center',
+            })
+        });
+        text.anchor.set(0.5);
+
+        const node = new PIXI.Container();
         node.position.set(nodeData.x, nodeData.y);
-        node.circle(0, 0, NODE_RADIUS);
-        node.fill(0x4285F4);
-        node.stroke({ width: 2, color: 0x2c6fdd });
+        node.addChild(nodeCircle);
+        node.addChild(text);
         
         node.eventMode = 'static';
         node.cursor = 'pointer';
-        nodeObjects.push(node);
+        
         nodeContainer.addChild(node);
-
-        const text = new PIXI.Text({
-          text: nodeData.label,
-          style: new PIXI.TextStyle({
-            fontSize: 10,
-            fill: 0xffffff,
-          })
-        });
-        text.anchor.set(0.5);
-        node.addChild(text);
+        nodeObjects.push(node);
       });
       
       const redrawAllEdges = () => {
@@ -89,15 +97,15 @@ export default function PixiCanvas() {
       
       redrawAllEdges();
       
-      let draggedNode: PIXI.Graphics | null = null;
+      let draggedNode: PIXI.Container | null = null;
       let dragOffset = new PIXI.Point();
 
       const onDragStart = (event: PIXI.FederatedPointerEvent) => {
-        draggedNode = event.currentTarget as PIXI.Graphics;
-        app.stage.toLocal(event.global, undefined, dragOffset);
-        dragOffset.x -= draggedNode.x;
-        dragOffset.y -= draggedNode.y;
+        draggedNode = event.currentTarget as PIXI.Container;
         draggedNode.alpha = 0.7;
+        const localPos = app.stage.toLocal(event.global);
+        dragOffset.x = localPos.x - draggedNode.x;
+        dragOffset.y = localPos.y - draggedNode.y;
         app.stage.on('pointermove', onDragMove);
       };
 
@@ -111,8 +119,7 @@ export default function PixiCanvas() {
 
       const onDragMove = (event: PIXI.FederatedPointerEvent) => {
         if (draggedNode) {
-            const newPosition = event.global.clone();
-            app.stage.toLocal(newPosition, undefined, newPosition);
+            const newPosition = app.stage.toLocal(event.global);
             draggedNode.x = newPosition.x - dragOffset.x;
             draggedNode.y = newPosition.y - dragOffset.y;
             redrawAllEdges();
@@ -122,6 +129,8 @@ export default function PixiCanvas() {
       nodeObjects.forEach(node => {
           node.on('pointerdown', onDragStart);
       });
+      app.stage.eventMode = 'static';
+      app.stage.hitArea = app.screen;
       app.stage.on('pointerup', onDragEnd);
       app.stage.on('pointerupoutside', onDragEnd);
 
@@ -132,22 +141,22 @@ export default function PixiCanvas() {
             memoryEl.textContent = ((performance.memory as any).usedJSHeapSize / 1024 / 1024).toFixed(1);
         }
       });
-    }
 
-    init();
-
-    const handleResize = () => {
-      if (appRef.current?.renderer) {
-        appRef.current.renderer.resize(window.innerWidth, window.innerHeight);
-      }
-    };
-    window.addEventListener('resize', handleResize);
-
+    })();
+    
+    // Cleanup function
     return () => {
-      window.removeEventListener('resize', handleResize);
       if (appRef.current) {
-        appRef.current.destroy(true, true);
+        // Destroy the app instance
+        appRef.current.destroy(true, {
+          children: true,
+          texture: true,
+          baseTexture: true,
+        });
         appRef.current = null;
+      }
+      if (resizeTimeoutRef.current) {
+        clearTimeout(resizeTimeoutRef.current);
       }
     };
   }, []);
