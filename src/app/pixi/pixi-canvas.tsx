@@ -19,9 +19,11 @@ export default function PixiCanvas() {
       return;
     }
 
+    // Synchronously create the app instance
     const app = new PIXI.Application();
     appRef.current = app;
 
+    // Asynchronously initialize the application
     (async () => {
       await app.init({
         resizeTo: canvasRef.current || undefined,
@@ -30,7 +32,7 @@ export default function PixiCanvas() {
         resolution: window.devicePixelRatio || 1,
         autoDensity: true,
       });
-      
+
       if (canvasRef.current && !canvasRef.current.contains(app.canvas)) {
         canvasRef.current.appendChild(app.canvas);
       }
@@ -140,23 +142,15 @@ export default function PixiCanvas() {
             memoryEl.textContent = ((performance.memory as any).usedJSHeapSize / 1024 / 1024).toFixed(1);
         }
       });
-
     })();
     
     // Cleanup function
     return () => {
+      // Use the app from the ref for cleanup
       const currentApp = appRef.current;
       if (currentApp) {
-        // First remove the canvas from the DOM
-        if (canvasRef.current) {
-          canvasRef.current.innerHTML = '';
-        }
-        // Then destroy the PIXI application
-        currentApp.destroy(false, {
-          children: true,
-          texture: true,
-          baseTexture: true,
-        });
+        // Destroy the app instance. This will also remove the canvas from the DOM.
+        currentApp.destroy(true, true);
         appRef.current = null;
       }
     };
