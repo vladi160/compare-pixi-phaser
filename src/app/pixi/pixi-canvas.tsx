@@ -13,16 +13,15 @@ const LINE_THICKNESS = 1;
 export default function PixiCanvas() {
   const canvasRef = useRef<HTMLDivElement>(null);
   const appRef = useRef<PIXI.Application | null>(null);
-  const resizeTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
-    if (!canvasRef.current) return;
+    if (!canvasRef.current || appRef.current) {
+      return;
+    }
 
-    // Synchronously create the app instance
     const app = new PIXI.Application();
     appRef.current = app;
 
-    // Asynchronously initialize the application
     (async () => {
       await app.init({
         resizeTo: canvasRef.current || undefined,
@@ -31,7 +30,7 @@ export default function PixiCanvas() {
         resolution: window.devicePixelRatio || 1,
         autoDensity: true,
       });
-
+      
       if (canvasRef.current && !canvasRef.current.contains(app.canvas)) {
         canvasRef.current.appendChild(app.canvas);
       }
@@ -146,17 +145,19 @@ export default function PixiCanvas() {
     
     // Cleanup function
     return () => {
-      if (appRef.current) {
-        // Destroy the app instance
-        appRef.current.destroy(true, {
+      const currentApp = appRef.current;
+      if (currentApp) {
+        // First remove the canvas from the DOM
+        if (canvasRef.current) {
+          canvasRef.current.innerHTML = '';
+        }
+        // Then destroy the PIXI application
+        currentApp.destroy(false, {
           children: true,
           texture: true,
           baseTexture: true,
         });
         appRef.current = null;
-      }
-      if (resizeTimeoutRef.current) {
-        clearTimeout(resizeTimeoutRef.current);
       }
     };
   }, []);
