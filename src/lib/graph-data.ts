@@ -10,19 +10,15 @@ export interface Edge {
   target: number;
 }
 
-export const NODE_COUNT = 5000;
-export const NODE_RADIUS = 10;
-export const LINE_THICKNESS = 1;
-
-export const generateGraphData = (nodeCount: number, width: number, height: number): { nodes: Node[], edges: Edge[] } => {
+export const generateGraphData = (nodeCount: number, width: number, height: number, nodeRadius: number): { nodes: Node[], edges: Edge[] } => {
   const nodes: Node[] = [];
   const edges: Edge[] = [];
 
   for (let i = 0; i < nodeCount; i++) {
     nodes.push({
       id: i,
-      x: Math.random() * (width - NODE_RADIUS * 2) + NODE_RADIUS,
-      y: Math.random() * (height - NODE_RADIUS * 2) + NODE_RADIUS,
+      x: Math.random() * (width - nodeRadius * 2) + nodeRadius,
+      y: Math.random() * (height - nodeRadius * 2) + nodeRadius,
       label: `${i}`,
     });
   }

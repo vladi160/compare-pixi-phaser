@@ -3,20 +3,14 @@
 
 import React, { useRef, useEffect, useState } from 'react';
 import * as PIXI from 'pixi.js';
-import { generateGraphData, NODE_COUNT, NODE_RADIUS, LINE_THICKNESS } from '@/lib/graph-data';
+import { generateGraphData } from '@/lib/graph-data';
 import { PerformanceMetrics } from '@/components/performance-metrics';
 import type { Node as GraphNode } from '@/lib/graph-data';
 
-// Extend PIXI.Graphics to store graph node info
-class NodeCircle extends PIXI.Graphics {
-  public graphNode!: GraphNode;
-  public edges: EdgeLine[] = [];
-}
+const NODE_COUNT = 5000;
+const NODE_RADIUS = 10;
+const LINE_THICKNESS = 1;
 
-class EdgeLine extends PIXI.Graphics {
-  public sourceNode!: NodeCircle;
-  public targetNode!: NodeCircle;
-}
 
 export default function PixiCanvas() {
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -29,7 +23,6 @@ export default function PixiCanvas() {
   useEffect(() => {
     if (!canvasRef.current || appRef.current) return;
 
-    // Create Pixi application
     const app = new PIXI.Application();
     appRef.current = app;
 
@@ -44,7 +37,7 @@ export default function PixiCanvas() {
       });
       canvasRef.current?.appendChild(app.view as unknown as Node);
 
-      const { nodes, edges } = generateGraphData(NODE_COUNT, app.screen.width, app.screen.height);
+      const { nodes, edges } = generateGraphData(NODE_COUNT, app.screen.width, app.screen.height, NODE_RADIUS);
 
       const edgeContainer = new PIXI.Container();
       app.stage.addChild(edgeContainer);
@@ -54,11 +47,10 @@ export default function PixiCanvas() {
       const nodeContainer = new PIXI.Container();
       app.stage.addChild(nodeContainer);
 
-      const nodeObjects: NodeCircle[] = [];
+      const nodeObjects: PIXI.Graphics[] = [];
 
       nodes.forEach(nodeData => {
-        const node = new NodeCircle();
-        node.graphNode = nodeData;
+        const node = new PIXI.Graphics();
         node.position.set(nodeData.x, nodeData.y);
         node.circle(0, 0, NODE_RADIUS);
         node.fill(0x4285F4);
@@ -95,19 +87,21 @@ export default function PixiCanvas() {
       
       redrawAllEdges();
       
-      let draggedNode: NodeCircle | null = null;
+      let draggedNode: PIXI.Graphics | null = null;
       let dragOffset = new PIXI.Point();
 
       const onDragStart = (event: PIXI.FederatedPointerEvent) => {
-        draggedNode = event.currentTarget as NodeCircle;
+        draggedNode = event.currentTarget as PIXI.Graphics;
         app.stage.toLocal(event.global, undefined, dragOffset);
         dragOffset.x -= draggedNode.x;
         dragOffset.y -= draggedNode.y;
         draggedNode.alpha = 0.7;
+        app.stage.on('pointermove', onDragMove);
       };
 
       const onDragEnd = () => {
         if (draggedNode) {
+            app.stage.off('pointermove', onDragMove);
             draggedNode.alpha = 1;
             draggedNode = null;
         }
@@ -128,25 +122,14 @@ export default function PixiCanvas() {
       });
       app.stage.on('pointerup', onDragEnd);
       app.stage.on('pointerupoutside', onDragEnd);
-      app.stage.on('pointermove', onDragMove);
 
       // Performance monitoring
-      let lastTime = performance.now();
-      let frameCount = 0;
       app.ticker.add(() => {
-        const now = performance.now();
-        const delta = now - lastTime;
-        
-        frameCount++;
-        if (delta >= 1000) {
-          setFps(frameCount);
-          frameCount = 0;
-          lastTime = now;
-          if (performance.memory) {
-            setMemory((performance.memory as any).usedJSHeapSize / 1024 / 1024);
-          }
-        }
+        setFps(app.ticker.FPS);
         setFrameTime(app.ticker.deltaMS);
+        if (performance.memory && app.ticker.frame % 30 === 0) {
+            setMemory((performance.memory as any).usedJSHeapSize / 1024 / 1024);
+        }
       });
     }
 

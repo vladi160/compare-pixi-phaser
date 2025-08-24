@@ -2,9 +2,13 @@
 
 import React, { useRef, useEffect, useState } from 'react';
 import Phaser from 'phaser';
-import { generateGraphData, NODE_COUNT, NODE_RADIUS, LINE_THICKNESS } from '@/lib/graph-data';
+import { generateGraphData } from '@/lib/graph-data';
 import { PerformanceMetrics } from '@/components/performance-metrics';
 import type { Node as GraphNode } from '@/lib/graph-data';
+
+const NODE_COUNT = 5000;
+const NODE_RADIUS = 10;
+const LINE_THICKNESS = 1;
 
 // Extend Phaser.GameObjects.Container to store graph node info
 class NodeContainer extends Phaser.GameObjects.Container {
@@ -32,7 +36,7 @@ export default function PhaserCanvas() {
       }
 
       create() {
-        const { nodes, edges } = generateGraphData(NODE_COUNT, this.scale.width, this.scale.height);
+        const { nodes, edges } = generateGraphData(NODE_COUNT, this.scale.width, this.scale.height, NODE_RADIUS);
         this.edgesData = edges;
 
         this.allEdges = this.add.graphics();
