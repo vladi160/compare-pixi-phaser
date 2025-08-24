@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useRef, useEffect, useState } from 'react';
-import * as Phaser from 'phaser';
+import Phaser from 'phaser';
 import { generateGraphData, NODE_COUNT, NODE_RADIUS, LINE_THICKNESS } from '@/lib/graph-data';
 import { PerformanceMetrics } from '@/components/performance-metrics';
 import type { Node as GraphNode } from '@/lib/graph-data';

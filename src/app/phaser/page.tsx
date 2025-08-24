@@ -1,5 +1,13 @@
+'use client';
+
 import { BenchmarkHeader } from '@/components/benchmark-header';
-import PhaserCanvas from './phaser-canvas';
+import dynamic from 'next/dynamic';
+
+const PhaserCanvas = dynamic(() => import('./phaser-canvas'), {
+  ssr: false,
+  loading: () => <div className="w-screen h-screen bg-white flex items-center justify-center"><p>Loading Benchmark...</p></div>
+});
+
 
 export default function PhaserPage() {
   return (
